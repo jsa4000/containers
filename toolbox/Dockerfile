@@ -1,4 +1,4 @@
-FROM docker.io/library/alpine:3.24
+FROM docker.io/library/alpine:3.25
 
 LABEL maintainer="Javier Santos <jsa4000@gmail.com>" \
       org.opencontainers.image.authors="Javier Santos <jsa4000@gmail.com>" \
