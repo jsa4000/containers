@@ -50,6 +50,29 @@ place, never duplicated), and regenerating all apps is safe because each draft i
 independently from its own `tag-prefix` and `include-paths`. See
 [Releases -> Regenerating a draft (recovery)](releases.md#regenerating-a-draft-recovery).
 
+### The same draft release appears twice
+
+When several PRs merge in quick succession, two [Release Drafter](../release-drafter.yaml) runs
+can create the same draft (e.g. two `postgres-v1.0.1`) at the same moment. Both carry the same
+notes. Delete one before publishing, from the **Releases** page or with
+`gh api -X DELETE repos/<owner>/containers/releases/<id>` (list ids with
+`gh api repos/<owner>/containers/releases --jq '.[] | select(.draft) | "\(.id)\t\(.name)"'`).
+
+### PR checks pass, but the image is never built for the PR
+
+That is expected: PR checks lint the repository and update the release drafts, while images are
+only built on `main` (rolling `main` tag) and on release tags. Build the image locally with
+`task container:build:<app>` before merging a change to a `Dockerfile` that goes beyond a version
+bump. See [Release from the command line](releases.md#release-from-the-command-line).
+
+### `gh` fails with `As an Enterprise Managed User, you cannot access this content`
+
+The active `gh` account is a managed (enterprise) account, which cannot write to repositories
+outside its enterprise. Switch to the account that owns this repository
+(`gh auth switch --user <account>`), or run a single command with it:
+`GH_TOKEN=$(gh auth token --user <account>) gh pr merge <number> --merge`. `git push` over HTTPS
+uses the same `gh` credentials, so it fails the same way until you switch.
+
 ### My image didn't get built after publishing a release
 
 The image build is triggered by the **tag push**, not by the GitHub Release UI itself. Confirm:

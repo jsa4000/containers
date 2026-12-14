@@ -93,6 +93,7 @@ Run `task container:new -- myapp` to scaffold a new container (directory, `Docke
 
 - [Create a new container](.github/workflows/docs/create-container.md) — scaffold and open a PR.
 - [Releases (automatic & manual)](.github/workflows/docs/releases.md) — versioning, publishing drafts and cutting specific versions.
+  - [Release from the command line](.github/workflows/docs/releases.md#release-from-the-command-line) — merge PRs, publish the drafts and check the images with `gh`.
 - [FAQ & troubleshooting](.github/workflows/docs/faq.md) — common issues and errors.
 
 ## Credits
