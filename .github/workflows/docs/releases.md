@@ -10,6 +10,9 @@ There are two ways to publish a versioned image:
 - [Manual release](#manual-release) — cut a specific version on demand with the **Cut Release**
   workflow. Use this for patches, fixes and hotfixes.
 
+[Release from the command line](#release-from-the-command-line) walks through the automatic flow
+with `gh`, from open PRs to published images.
+
 Both paths end the same way: a `<app>-v<semver>` tag is pushed, which triggers
 [`build-push-image-release.yaml`](../build-push-image-release.yaml) to build the multi-arch
 image and push it to `ghcr.io/<owner>/<app>` with the derived semver tags
@@ -97,6 +100,71 @@ ideal for patches, fixes and hotfixes where you want a deterministic, one-click 
 > GitHub Release entry or changelog. If you also want published release notes, use the
 > [automatic release](#automatic-release) flow instead (or create the GitHub Release for the tag
 > afterwards).
+
+## Release from the command line
+
+The [automatic release](#automatic-release) flow end to end with the [GitHub CLI](https://cli.github.com),
+from open PRs to published images. Run it from the repository root with an account that has write
+access to the repository (`gh auth status`; switch with `gh auth switch --user <account>`).
+
+1. **Review the open PRs.** Check what each one changes and that its checks pass:
+
+   ```sh
+   gh pr list
+   gh pr diff <number>
+   gh pr checks <number>
+   ```
+
+2. **Build changed images locally before merging.** PR checks only lint and update the release
+   drafts — images are built for the first time on `main`, after the merge. For anything beyond a
+   plain version bump (new build stages, package upgrades, patched dependencies), build and run
+   the image first:
+
+   ```sh
+   gh pr checkout <number>
+   task container:build:<app>          # builds '<app>:local' for this machine's architecture
+   docker run --rm -it <app>:local     # or start it the way it is used, and check it works
+   ```
+
+3. **Merge the PRs.** Use a merge commit, as the rest of the history does:
+
+   ```sh
+   gh pr merge <number> --merge
+   ```
+
+   Each merge updates the draft of the container it touches and pushes a rolling `main` image.
+   Wait for those runs to finish before publishing (`gh run list --branch main`).
+
+4. **Review the drafts.** One draft per container, named `<app>-v<version>`:
+
+   ```sh
+   gh api repos/<owner>/containers/releases --jq '.[] | select(.draft) | "\(.id)\t\(.name)"'
+   gh release view <app>-v<version>
+   ```
+
+   - Skip drafts that list `No changes`.
+   - If the same version appears twice (two merges updated the drafts at the same moment), delete
+     one copy by its id: `gh api -X DELETE repos/<owner>/containers/releases/<id>`.
+   - To ship a different version than the proposed one, change the tag and title on the draft
+     before publishing (see [How versioning works](#how-versioning-works)).
+
+5. **Publish.** Publishing creates the `<app>-v<version>` tag on `main`, which starts the release
+   build:
+
+   ```sh
+   gh release edit <app>-v<version> --draft=false
+   ```
+
+6. **Check the release build and the published image:**
+
+   ```sh
+   gh run list --workflow build-push-image-release.yaml
+   docker buildx imagetools inspect ghcr.io/<owner>/<app>:<version>   # lists linux/amd64 and linux/arm64
+   ```
+
+If a container needs a fix that the version bump alone doesn't bring (for example a CVE in the
+base image's packages), merge that fix **before** publishing the container's draft: the tag is
+created on the current `main`, so publishing first ships the image without the fix.
 
 ## Resulting image tags
 
