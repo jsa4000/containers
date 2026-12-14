@@ -7,7 +7,7 @@ ARG CADDY_DNS_CLOUDFLARE_VERSION=v0.2.4
 # renovate: datasource=go depName=golang.org/x/net
 ARG X_NET_VERSION=v0.62.0
 # renovate: datasource=go depName=github.com/klauspost/compress
-ARG KLAUSPOST_COMPRESS_VERSION=v1.20.2
+ARG KLAUSPOST_COMPRESS_VERSION=v1.21.0
 
 FROM caddy:${CADDY_VERSION}-builder AS builder
 
