@@ -55,7 +55,7 @@ jobs:
       matrix:
         app: ${{ fromJSON(needs.discover.outputs.apps) }}
     steps:
-      - uses: release-drafter/release-drafter@v7
+      - uses: release-drafter/release-drafter@v8
         with:
           config-name: release-drafter/${{ matrix.app }}.yaml
         env:
