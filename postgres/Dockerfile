@@ -20,7 +20,7 @@ RUN set -eux; \
   CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o /gosu .; \
   /gosu nobody true
 
-FROM postgres:18.7
+FROM postgres:19.0
 
 LABEL maintainer="Javier Santos <jsa4000@gmail.com>" \
       org.opencontainers.image.authors="Javier Santos <jsa4000@gmail.com>" \
