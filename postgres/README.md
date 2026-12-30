@@ -89,7 +89,7 @@ All [official image variables](https://hub.docker.com/_/postgres) are supported.
 ```yaml
 services:
     postgres:
-        image: ghcr.io/jsa4000/postgres:18.6
+        image: ghcr.io/jsa4000/postgres:2.0.0
         restart: unless-stopped
         environment:
             POSTGRES_USER: ${DB_ROOT_USER}
@@ -125,7 +125,28 @@ volumes:
 
 ## Upgrades
 
-Minor/patch upgrades (e.g. `18.6` → `18.7`) are drop-in. Major upgrades
-(e.g. `18` → `19`) are not: the data directory must be migrated with
-`pg_upgrade` or a dump/restore. Renovate is configured to skip major bumps for
-this image.
+| Image tag | Postgres |
+| --------- | -------- |
+| `2.x`     | 19       |
+| `1.x`     | 18       |
+
+Minor upgrades (e.g. `19.0` → `19.1`) are drop-in. Major upgrades (e.g. `18` → `19`) are not: the data directory must
+be migrated with `pg_upgrade` or a dump/restore, so each one is a major version of this image. Started on a volume an
+older major created, the server refuses to start and leaves the data as it was. Renovate is configured to skip major
+bumps for this image.
+
+To move from `1.x` to `2.x` with a dump/restore, stop what writes to the database, then:
+
+```bash
+# 1. Dump everything, roles included, from the running 1.x container
+docker exec postgres pg_dumpall -U postgres > dump.sql
+
+# 2. Start 2.x on a new, empty volume, without POSTGRES_MULTIPLE_DATABASES: the dump creates the databases
+# 3. Restore. "role postgres already exists" is expected: the new container created it
+docker exec -i postgres psql -U postgres -d postgres < dump.sql
+
+# 4. Refresh the planner statistics, which a dump does not carry
+docker exec postgres vacuumdb -U postgres --all --analyze-only
+```
+
+Keep the old volume until the new server has been checked.
