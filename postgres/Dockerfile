@@ -1,4 +1,4 @@
-# The official Postgres image plus pgvector (`vector`), from the PGDG apt repository the official
+# The official Postgres image plus pgvector (`vector`) and pgBackRest, from the PGDG apt repository the official
 # image already configures, instead of a vendor image.
 #
 # Staying on `postgres:<version>` keeps Postgres updates on the official release cadence and the
@@ -27,13 +27,14 @@ LABEL maintainer="Javier Santos <jsa4000@gmail.com>" \
       org.opencontainers.image.url="https://github.com/jsa4000/containers.git" \
       org.opencontainers.image.licenses="Apache License" \
       org.opencontainers.image.title="postgres" \
-      org.opencontainers.image.description="Container image for postgres with pgvector"
+      org.opencontainers.image.description="Container image for postgres with pgvector and pgBackRest"
 
 # The Debian packages the base image froze at its build date take the fixes published since.
+# pgBackRest is here because Postgres runs `archive_command` in its own container. Without that setting it does nothing.
 RUN set -eux; \
   apt-get update; \
   apt-get upgrade -y; \
-  apt-get install -y --no-install-recommends "postgresql-${PG_MAJOR}-pgvector"; \
+  apt-get install -y --no-install-recommends pgbackrest "postgresql-${PG_MAJOR}-pgvector"; \
   rm -rf /var/lib/apt/lists/*
 
 COPY --from=gosu /gosu /usr/local/bin/gosu
