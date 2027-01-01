@@ -46,6 +46,8 @@ docker exec -u postgres postgres pgbackrest --type=full backup
 
 Run it as the `postgres` user: it refuses to run as root.
 
+The image also has the CA certificates an S3 endpoint is verified with, `jq` and `curl`.
+
 ## Build
 
 ```bash
@@ -115,7 +117,7 @@ All [official image variables](https://hub.docker.com/_/postgres) are supported.
 ```yaml
 services:
     postgres:
-        image: ghcr.io/jsa4000/postgres:2.1.0
+        image: ghcr.io/jsa4000/postgres:2.1.1
         restart: unless-stopped
         environment:
             POSTGRES_USER: ${DB_ROOT_USER}

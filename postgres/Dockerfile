@@ -31,10 +31,11 @@ LABEL maintainer="Javier Santos <jsa4000@gmail.com>" \
 
 # The Debian packages the base image froze at its build date take the fixes published since.
 # pgBackRest is here because Postgres runs `archive_command` in its own container. Without that setting it does nothing.
+# It verifies an S3 endpoint against ca-certificates; jq and curl let a backup script read its JSON and ping a monitor.
 RUN set -eux; \
   apt-get update; \
   apt-get upgrade -y; \
-  apt-get install -y --no-install-recommends pgbackrest "postgresql-${PG_MAJOR}-pgvector"; \
+  apt-get install -y --no-install-recommends ca-certificates curl jq pgbackrest "postgresql-${PG_MAJOR}-pgvector"; \
   rm -rf /var/lib/apt/lists/*
 
 COPY --from=gosu /gosu /usr/local/bin/gosu
