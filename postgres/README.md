@@ -20,6 +20,32 @@ Both extensions are created automatically in every database listed in
 `POSTGRES_MULTIPLE_DATABASES`. For other databases run
 `CREATE EXTENSION vector;` as a superuser (`vector` is not a trusted extension).
 
+## Backups with pgBackRest
+
+[pgBackRest](https://pgbackrest.org) is installed, for continuous WAL archiving and restores to a point in time. It does
+nothing until Postgres is started with an `archive_command`. Configure it with `PGBACKREST_*` variables or a mounted
+`/etc/pgbackrest/pgbackrest.conf`:
+
+```bash
+docker run -d --name postgres -v postgres_storage:/var/lib/postgresql \
+  -e POSTGRES_PASSWORD=changeme \
+  -e PGBACKREST_STANZA=main \
+  -e PGBACKREST_PG1_PATH=/var/lib/postgresql/19/docker \
+  -e PGBACKREST_REPO1_TYPE=s3 \
+  -e PGBACKREST_REPO1_S3_BUCKET=backups \
+  -e PGBACKREST_REPO1_S3_ENDPOINT=s3.example.com \
+  -e PGBACKREST_REPO1_S3_REGION=auto \
+  -e PGBACKREST_REPO1_S3_KEY=<key id> \
+  -e PGBACKREST_REPO1_S3_KEY_SECRET=<secret> \
+  ghcr.io/jsa4000/postgres:latest \
+  postgres -c archive_mode=on -c archive_command='pgbackrest archive-push %p'
+
+docker exec -u postgres postgres pgbackrest stanza-create
+docker exec -u postgres postgres pgbackrest --type=full backup
+```
+
+Run it as the `postgres` user: it refuses to run as root.
+
 ## Build
 
 ```bash
@@ -89,7 +115,7 @@ All [official image variables](https://hub.docker.com/_/postgres) are supported.
 ```yaml
 services:
     postgres:
-        image: ghcr.io/jsa4000/postgres:2.0.0
+        image: ghcr.io/jsa4000/postgres:2.1.0
         restart: unless-stopped
         environment:
             POSTGRES_USER: ${DB_ROOT_USER}
